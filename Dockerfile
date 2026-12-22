@@ -5,7 +5,7 @@ COPY . /app
 
 # force the current hivemind-bus-client alpha rather than whatever a stale
 # base layer might already have cached
-RUN pip install --no-cache-dir --upgrade "hivemind-bus-client>=1.0.13a1" \
+RUN pip install --no-cache-dir --upgrade "hivemind-bus-client>=1.2.11a2" \
     && pip install --no-cache-dir --pre .
 
 # credentials are passed as environment variables at `docker run` / compose
