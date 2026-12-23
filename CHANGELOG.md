@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.6a1](https://github.com/JarbasHiveMind/hivemind-email/tree/0.1.6a1) (2026-12-23)
+
+[Full Changelog](https://github.com/JarbasHiveMind/hivemind-email/compare/0.1.5a1...0.1.6a1)
+
+**Merged pull requests:**
+
+- fix: the bridge and the client have identities of their own application names [\#28](https://github.com/JarbasHiveMind/hivemind-email/pull/28) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.1.5a1](https://github.com/JarbasHiveMind/hivemind-email/tree/0.1.5a1) (2026-11-13)
 
 [Full Changelog](https://github.com/JarbasHiveMind/hivemind-email/compare/0.1.4a1...0.1.5a1)
