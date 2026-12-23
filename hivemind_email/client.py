@@ -103,7 +103,7 @@ class HiveMindEmailClient(threading.Thread):
         self.config: Dict[str, Any] = cfg
 
         # Identity / session
-        self.identity: NodeIdentity = identity or NodeIdentity()
+        self.identity: NodeIdentity = identity or NodeIdentity(app_name="email-client")
         self.identity.name = self.identity.name or useragent
         self.share_bus = share_bus
 

@@ -15,7 +15,7 @@ dependencies = [
     "remailers>=0.1.0a2",
     "mail-monitor>=0.5.1a2",
     "hivemind-plugin-manager>=0.7.1a1",
-    "hivemind_bus_client>=1.0.13a1",
+    "hivemind_bus_client>=1.2.11a2",
     "hivemind-core>=4.6.2a1",
     "ovos-utils",
     "ovos-bus-client>=2.0.0a3",
@@ -24,7 +24,7 @@ dependencies = [
 [project.optional-dependencies]
 # hivescope = in-process e2e harness used by tests/e2e/. Declared here (not
 # pinned in CI).
-test = ["pytest", "hivescope>=0.5.2a1"]
+test = ["pytest", "hivescope>=0.8.6a1"]
 
 [project.scripts]
 hivemind-email-wormhole = "hivemind_email.wormhole:main"
