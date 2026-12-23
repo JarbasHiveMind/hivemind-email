@@ -15,7 +15,7 @@ This page shows the key exchange and the satellite client.
 
 The two nodes agree on two passphrases, one for each direction, and exchange their PGP public keys by another channel. There is no key exchange inside the transport.
 
-On the server, make the key at the `key_path` of the wormhole, and print its public half:
+On the server, do this step as the user that runs the server. Make the key at the `key_path` of the wormhole, and print its public half:
 
 ```bash
 uv run python -c "from remailers.keys import Credentials; print(Credentials('/var/lib/hivemind/email-server.asc').pubkey)"

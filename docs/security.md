@@ -1,9 +1,9 @@
 # Security
 <!-- agent-hint
 covers: what protects a message and what the transport cannot do
-source: hivemind_email/carrier.py, hivemind_email/bridge.py
+source: hivemind_email/carrier.py, hivemind_email/wormhole.py, hivemind_email/bridge.py
 generated: no
-verify: grep -q 'CHUNK_SIZE = 6_000' hivemind_email/carrier.py && grep -q '/tmp/hivemind_email' hivemind_email/wormhole.py && grep -q '/tmp/' docs/security.md
+verify: grep -q '/tmp/hivemind_email' hivemind_email/wormhole.py && sed '1,/--[>]/d' docs/security.md | grep -q 'default key path is in `/tmp`' && grep -q 'default=16384' hivemind_email/bridge.py && sed '1,/--[>]/d' docs/security.md | grep -q '16384 characters'
 see: reference.md
 -->
 
@@ -36,7 +36,7 @@ The bridge reads plain text mail. It uses no PGP and no hSub. A sender address c
 
 - It does not complete a HiveMind handshake, so no Noise session protects a message.
 - The server cannot send a message to the satellite.
-- It does not sign frames. A message proves that the sender has the public key and the passphrase, not who the sender is.
+- It does not sign frames, so a message does not prove who the sender is.
 - It does not resend a lost frame. A message with a missing frame never completes.
 - It is slow: each node polls, and the default interval is 60 seconds (30 for the bridge).
 - It uses TLS from the start of the connection only (SMTP port 465, IMAP port 993). It does not support STARTTLS.

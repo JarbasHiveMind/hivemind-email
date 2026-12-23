@@ -42,7 +42,7 @@ The wormhole links the server to one peer. Install `hivemind-email` in the envir
 }
 ```
 
-The folder of `key_path` must be writable by the user that runs the server. [Connect a client](connect.md#exchange-keys-first) shows how to make the two keys.
+Make the key as the user that runs the server, because that user must be able to read the file. When the file is missing, the server makes it, and then the folder must be writable by that user. [Connect a client](connect.md#exchange-keys-first) shows how to make the two keys.
 
 `my_secret` is the passphrase that the server reads with. `peer_secret` is the passphrase that it sends with. The other node has the two in reverse. Start the server with `hivemind-core listen`. To keep the WebSocket transport, leave its `hivemind-websocket-plugin` key in the block.
 
@@ -50,7 +50,7 @@ The `hivemind-email-wormhole` command runs the wormhole without hivemind-core. I
 
 ## Bridge
 
-The bridge is a client of hivemind-core. It connects over the WebSocket transport when the first mail arrives.
+The bridge is a client of hivemind-core. It connects over the WebSocket transport when it accepts the first mail.
 
 Add its client on the server:
 

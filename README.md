@@ -3,7 +3,7 @@
 covers: what the package is, what works, and how to install it
 source: pyproject.toml, hivemind_email/
 generated: no
-verify: grep -q 'requires-python = ">=3.10,<3.13"' pyproject.toml && sed '1,/-->/d' README.md | grep -q 'hivemind-email-wormhole' && grep -q 'hivemind-email-wormhole' pyproject.toml
+verify: grep -q 'requires-python = ">=3.10,<3.13"' pyproject.toml && sed '1,/--[>]/d' README.md | grep -q 'hivemind-email-wormhole' && grep -q 'hivemind-email-wormhole' pyproject.toml
 see: docs/index.md
 -->
 
