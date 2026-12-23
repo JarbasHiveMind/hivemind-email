@@ -18,7 +18,7 @@ uv venv --python 3.12
 uv pip install --prerelease=allow hivemind-email
 ```
 
-Use Python 3.11 or 3.12. The package needs a version below 3.13, and hivemind-core 5 needs 3.11 or later.
+Use Python 3.11 or 3.12. The package needs a version below 3.13, and hivemind-core 5.4 needs 3.11 or later.
 
 ## Quickstart
 

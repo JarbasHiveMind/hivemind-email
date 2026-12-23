@@ -89,7 +89,7 @@ The receiver drops a repeated `(mid, seq)` pair and joins the message when all p
 ```bash
 uv venv --python 3.12
 uv pip install --prerelease=allow -e ".[test]"
-uv run pytest tests/
+.venv/bin/pytest tests/
 ```
 
 The tests need no mail server. `tests/test_identity.py` starts a hivemind-core on the loopback interface.

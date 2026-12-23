@@ -10,7 +10,7 @@ A HiveMind transport over an SMTP and IMAP mailbox: a carrier, a server plugin, 
 | `hivemind_email/wormhole.py` | the `NetworkProtocol` plugin `hivemind-email-wormhole` |
 | `hivemind_email/client.py` | the satellite client |
 | `hivemind_email/bridge.py` | the text bridge |
-| `tests/` | tests with a stub mail server, `test_identity.py` with a hivemind-core on loopback |
+| `tests/` | tests with a fake in-memory mail transport, `test_identity.py` with a hivemind-core on loopback |
 | `docs/` | user pages, start at `docs/index.md` |
 
 ## Setup and test
@@ -18,7 +18,7 @@ A HiveMind transport over an SMTP and IMAP mailbox: a carrier, a server plugin, 
 ```bash
 uv venv --python 3.12
 uv pip install --prerelease=allow -e ".[test]"
-uv run pytest tests/
+.venv/bin/pytest tests/
 ```
 
 ## Rules
