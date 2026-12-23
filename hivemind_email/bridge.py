@@ -29,6 +29,7 @@ from typing import Any, Callable, Dict, Optional, Set
 from ovos_utils.log import LOG
 
 from hivemind_bus_client.client import HiveMessageBusClient
+from hivemind_bus_client.identity import NodeIdentity
 
 from hivemind_email.carrier import SMTPIMAPTransport
 
@@ -171,6 +172,7 @@ class EmailBridge(threading.Thread):
                 password=self.hive_password,
                 host=self.hive_host,
                 port=self.hive_port,
+                identity=NodeIdentity(app_name="email-bridge"),
             )
             self._hm_client.connect(handshake_max_retries=DEFAULT_HANDSHAKE_MAX_RETRIES)
             self._connected.set()
