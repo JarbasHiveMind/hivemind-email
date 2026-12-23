@@ -9,26 +9,28 @@ see: reference.md
 
 This page states what protects a message and where the transport stops.
 
-**This transport does not carry a HiveMind session.** With hivemind-core 5.4.1a1 and hivemind-bus-client 1.3.4a1, the satellite handshake never completes and the server cannot send ([issue 23](https://github.com/JarbasHiveMind/hivemind-email/issues/23)). The bridge answers each mail with an error text ([issue 24](https://github.com/JarbasHiveMind/hivemind-email/issues/24)).
+**This transport does not carry a HiveMind session.** With hivemind-core 5, the satellite handshake never completes and the server cannot send ([issue 23](https://github.com/JarbasHiveMind/hivemind-email/issues/23)). The bridge answers each mail that it accepts with an error text ([issue 24](https://github.com/JarbasHiveMind/hivemind-email/issues/24)).
 
 ## Layers
 
+These layers apply to the wormhole and the client.
+
 - **PGP.** Each frame is encrypted to the public key of the receiver.
-- **hSub.** The subject is a salted hash of the passphrase. A reader without the passphrase cannot tell which messages are for you.
+- **hSub.** The subject is a salted hash of the passphrase of the receiver. A node reads only the mails with a matching subject. The mail headers still show the sender address and the recipient address.
 
 No HiveMind encryption is under these layers, because no session starts.
 
 ## Keys
 
-The default key path is under `/tmp`, for example `/tmp/hivemind_email_wormhole.asc`. The private key has no passphrase, and the file is readable by other users under the usual umask. Set `key_path` to a private folder and run `chmod 600` on the file ([issue 26](https://github.com/JarbasHiveMind/hivemind-email/issues/26)).
+The default key path is in `/tmp`, a folder that all users of the machine share. The package sets no passphrase on the private key. Set `key_path` to a file in a private folder, and run `chmod 600` on that file ([issue 26](https://github.com/JarbasHiveMind/hivemind-email/issues/26)).
 
-## One direction that does pass
+## Server clients
 
-The wormhole gives its peer the key `email-peer`, or `peer_id`. If the server has a client with that access key, hivemind-core accepts the satellite bus messages that its rules allow. No password or handshake is checked, and no reply reaches the satellite. Do not create such a client.
+Do not add a hivemind-core client for the wormhole peer (`email-peer`, or the value of `peer_id`).
 
 ## The bridge
 
-The bridge reads plain text mail. It uses no PGP. A sender address can be forged, so the allow list alone stops only casual abuse. Add a subject token and keep it secret. The bridge ignores a mail with a body of more than 16384 characters (`--max-body-size`).
+The bridge reads plain text mail. It uses no PGP and no hSub. A sender address can be forged, so the allow list alone stops only casual abuse. Add a subject token and keep it secret. The bridge ignores a mail with a body of more than 16384 characters (`--max-body-size`).
 
 ## What this transport cannot do
 

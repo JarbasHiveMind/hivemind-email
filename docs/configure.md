@@ -9,11 +9,19 @@ see: connect.md
 
 This page shows the two server surfaces: the wormhole plugin of hivemind-core, and the bridge.
 
-**This transport does not carry a HiveMind session.** With hivemind-core 5.4.1a1 and hivemind-bus-client 1.3.4a1, the satellite handshake never completes and the server cannot send ([issue 23](https://github.com/JarbasHiveMind/hivemind-email/issues/23)). The bridge answers each mail with an error text ([issue 24](https://github.com/JarbasHiveMind/hivemind-email/issues/24)).
+**This transport does not carry a HiveMind session.** With hivemind-core 5, the satellite handshake never completes and the server cannot send ([issue 23](https://github.com/JarbasHiveMind/hivemind-email/issues/23)). The bridge answers each mail that it accepts with an error text ([issue 24](https://github.com/JarbasHiveMind/hivemind-email/issues/24)).
+
+## Mail account
+
+Each node needs a mailbox that offers SMTP and IMAP over TLS. Turn on IMAP access when your provider has that setting. In the examples, `an-app-password` is an app password of the mail account. For Gmail, make an [app password](https://myaccount.google.com/apppasswords) and do not use the account password.
+
+## Server
+
+hivemind-core passes each utterance to its agent. The default agent is OVOS on `127.0.0.1:8181`. Without a running agent, a question gets no answer.
 
 ## Wormhole in hivemind-core
 
-The wormhole links the server to one peer. The file is `~/.config/hivemind-core/server.json`.
+The wormhole links the server to one peer. Install `hivemind-email` in the environment of hivemind-core. Add the `hivemind-email-wormhole` key to the `network_protocol` block of `~/.config/hivemind-core/server.json`.
 
 ```json
 {
@@ -34,13 +42,15 @@ The wormhole links the server to one peer. The file is `~/.config/hivemind-core/
 }
 ```
 
+The folder of `key_path` must be writable by the user that runs the server. [Connect a client](connect.md#exchange-keys-first) shows how to make the two keys.
+
 `my_secret` is the passphrase that the server reads with. `peer_secret` is the passphrase that it sends with. The other node has the two in reverse. Start the server with `hivemind-core listen`. To keep the WebSocket transport, leave its `hivemind-websocket-plugin` key in the block.
 
 The `hivemind-email-wormhole` command runs the wormhole without hivemind-core. It drops each message that it receives, so use the plugin.
 
 ## Bridge
 
-The bridge is a client of hivemind-core. It connects over the WebSocket transport.
+The bridge is a client of hivemind-core. It connects over the WebSocket transport when the first mail arrives.
 
 Add its client on the server:
 
@@ -49,12 +59,7 @@ hivemind-core add-client --name email-bridge --access-key my-key \
     --password 'correct-horse-battery-staple-42' --allow recognizer_loop:utterance
 ```
 
-The bridge pins the server key in the shared identity file. It does not create that file. Make it first:
-
-```bash
-hivemind-client --shared set-identity --key my-key \
-    --password 'correct-horse-battery-staple-42' --host 127.0.0.1 --port 5678
-```
+Then start the bridge with the same access key and password:
 
 ```bash
 hivemind-email-bridge \
@@ -64,11 +69,15 @@ hivemind-email-bridge \
     --allowed-senders me@example.com --subject-token 'a-long-token'
 ```
 
-Each unread mail in the folder becomes one utterance from its sender, and the reply goes back by mail. Without `--allowed-senders`, the bridge answers each sender and logs a warning. `--required-subject` and `--subject-token` demand a text in the subject. The match ignores case.
+The bridge takes each unread mail that passes its filters as one utterance of the sender. It sends a reply by mail. The reply is `Sorry, something went wrong processing your request.` ([issue 24](https://github.com/JarbasHiveMind/hivemind-email/issues/24)).
+
+Without `--allowed-senders`, the bridge answers each sender and logs a warning. `--required-subject` and `--subject-token` demand a text in the subject. The match ignores case.
+
+The bridge has an identity of its own in `~/.config/hivemind/email-bridge/`. It keeps its keys and the pinned server key there. When that folder has no `_identity.json` and the shared `~/.config/hivemind/_identity.json` exists, the bridge uses the shared file.
 
 ## Docker
 
-The `Dockerfile` and `docker-compose.yml` of the repository do not give a working image. The base image uses Python 3.14, and the package needs a version below 3.13 ([issue 25](https://github.com/JarbasHiveMind/hivemind-email/issues/25)).
+The `Dockerfile` and `docker-compose.yml` of the repository do not give a working image. The base image uses Python 3.14, and the package needs a version below 3.13. The compose file also has no variable for the HiveMind password of the bridge ([issue 25](https://github.com/JarbasHiveMind/hivemind-email/issues/25)).
 
 ---
 [Home](index.md) · [Connect a client →](connect.md)
