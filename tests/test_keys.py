@@ -4,6 +4,9 @@ import stat
 
 import pytest
 
+from remailers.keys import Credentials
+
+from hivemind_email import keys
 from hivemind_email.client import HiveMindEmailClient
 from hivemind_email.wormhole import EmailWormhole
 
@@ -23,7 +26,6 @@ def _mode(path):
     return stat.S_IMODE(path.stat().st_mode)
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="hivemind-email#26")
 @pytest.mark.parametrize("node, name", [
     (EmailWormhole, "hivemind_email_wormhole.asc"),
     (HiveMindEmailClient, "hivemind_email_client.asc"),
@@ -35,10 +37,47 @@ def test_the_default_key_is_in_the_data_directory_and_only_its_owner_reads_it(ke
     assert _mode(key_dir / name) == 0o600
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="hivemind-email#26")
 def test_only_the_owner_reads_a_key_made_at_a_configured_path(key_dir, tmp_path):
     key = tmp_path / "node.asc"
 
     EmailWormhole(config={**CONFIG, "key_path": str(key)})._build_carrier()
 
     assert _mode(key) == 0o600
+
+
+def test_a_key_in_the_shared_folder_is_reported_and_not_used(key_dir, tmp_path, monkeypatch):
+    shared = tmp_path / "shared"
+    shared.mkdir()
+    planted = Credentials(str(shared / "hivemind_email_wormhole.asc"))
+    warnings = []
+    monkeypatch.setattr(keys, "_SHARED_FOLDER", str(shared))
+    monkeypatch.setattr(keys.LOG, "warning", lambda text, *args: warnings.append(text % args))
+
+    first = EmailWormhole(config=CONFIG)._build_carrier().creds
+    second = EmailWormhole(config=CONFIG)._build_carrier().creds
+
+    assert first.pubkey != planted.pubkey
+    assert second.pubkey == first.pubkey
+    assert len(warnings) == 1
+    assert str(shared / "hivemind_email_wormhole.asc") in warnings[0]
+
+
+def test_an_existing_key_at_a_configured_path_is_kept_and_closed_to_others(key_dir, tmp_path):
+    key = tmp_path / "node.asc"
+    existing = Credentials(str(key))
+    assert _mode(key) == 0o644
+
+    carrier = EmailWormhole(config={**CONFIG, "key_path": str(key)})._build_carrier()
+
+    assert carrier.creds.pubkey == existing.pubkey
+    assert _mode(key) == 0o600
+
+
+def test_a_relative_path_without_the_asc_suffix_works(key_dir, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+
+    made = keys.load_credentials("node.key")
+
+    assert _mode(tmp_path / "node.key") == 0o600
+    assert keys.load_credentials("node.key").pubkey == made.pubkey
+    assert [p.name for p in tmp_path.iterdir()] == ["node.key"]

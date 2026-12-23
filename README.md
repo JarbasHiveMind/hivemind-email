@@ -61,9 +61,8 @@ local node  <---- EmailCarrier (PGP + hSub subject, SMTP/IMAP) ---->  peer node
 - A mailbox with IMAP and SMTP access. Any provider works. For Gmail, create
   an [app password](https://myaccount.google.com/apppasswords) -- do not use
   your normal account password, and enable IMAP access in Gmail settings.
-- For the wormhole only: a PGP identity per node (`remailers.Credentials`
-  generates one automatically at the configured `key_path` if missing), plus
-  an out-of-band exchange of an **hSub passphrase** and the peer's **PGP
+- For the wormhole only: a PGP key per node, made at the first start (see
+  [the key of a node](#the-key-of-a-node)), plus an out-of-band exchange of an **hSub passphrase** and the peer's **PGP
   public key** with the other node.
 - For the bridge: nothing beyond the mailbox itself -- it is meant to be
   reachable by anyone.
@@ -167,6 +166,39 @@ passphrase and exchange PGP public keys out of band before any post. There
 is no in-band key exchange. This only applies to `EmailWormhole`; the
 `EmailBridge` needs no prior exchange since it deliberately talks to
 strangers.
+
+## The key of a node
+
+Each node has a private PGP key. The wormhole and the client make the key at the first start, when the file is missing.
+
+| Program | Default file |
+| --- | --- |
+| `hivemind-email-wormhole` | `~/.local/share/hivemind/hivemind_email_wormhole.asc` |
+| `hivemind-email-client` | `~/.local/share/hivemind/hivemind_email_client.asc` |
+
+When `XDG_DATA_HOME` is set, it replaces `~/.local/share`. `--key-path`, or `key_path` in the config file, selects another file.
+
+The key has no passphrase, so the file has mode 0600: only its owner can read it. An existing key file with a wider mode is changed to 0600, and the log says so.
+
+This command writes the public key to `public.asc`, the file to give to the peer. It also makes the private key when that file is missing:
+
+```bash
+python -c "from hivemind_email.keys import load_default_credentials as load; open('public.asc', 'w').write(load('hivemind_email_wormhole.asc').pubkey)"
+```
+
+For the client, use `hivemind_email_client.asc`. For a file that you selected with `--key-path`, use this command:
+
+```bash
+python -c "from hivemind_email.keys import load_credentials as load; open('public.asc', 'w').write(load('/path/to/node.asc').pubkey)"
+```
+
+### A key in `/tmp`
+
+A key file in `/tmp`, for example `/tmp/hivemind_email_wormhole.asc`, is not used. Other accounts on the computer can read a file there, or put their own key at that path first. A node that has no key in the data directory logs a warning and makes a new key there.
+
+1. Write the new public key to `public.asc` with the command above.
+2. Give `public.asc` to the peer. Until the peer uses it, this node cannot read the messages of the peer.
+3. Delete the file in `/tmp`.
 
 ## Docker
 

@@ -21,7 +21,8 @@ Config keys (all passed in ``self.config``):
     peer_secret   (str)  - hSub passphrase we post with (peer reads this)
     peer_email    (str)  - the peer's email address (SMTP recipient)
     peer_pubkey   (str)  - ASCII-armored PGP public key of the peer
-    key_path      (str)  - path for local Credentials auto-generation
+    key_path      (str)  - file of the private PGP key, made when missing (default:
+                           hivemind/hivemind_email_wormhole.asc in the data directory of the user)
     smtp_host/user/password/port
     imap_host/user/password/port
     folder        (str)  - IMAP folder to poll (default: inbox)
@@ -38,9 +39,8 @@ from hivemind_bus_client.message import HiveMessage
 from hivemind_plugin_manager.protocols import NetworkProtocol
 from hivemind_core.protocol import HiveMindClientConnection
 
-from remailers.keys import Credentials
-
 from hivemind_email.carrier import EmailCarrier, SMTPIMAPTransport, _KIND_HIVE
+from hivemind_email.keys import load_credentials, load_default_credentials
 
 
 # ---------------------------------------------------------------------------
@@ -96,8 +96,9 @@ class EmailWormhole(NetworkProtocol):
     # ------------------------------------------------------------------
 
     def _build_carrier(self) -> EmailCarrier:
-        key_path = self.config.get("key_path", "/tmp/hivemind_email_wormhole.asc")
-        creds    = Credentials(key_path)
+        key_path = self.config.get("key_path")
+        creds = (load_credentials(key_path) if key_path
+                 else load_default_credentials("hivemind_email_wormhole.asc"))
         transport = SMTPIMAPTransport(
             smtp_host     = self.config["smtp_host"],
             smtp_user     = self.config["smtp_user"],
