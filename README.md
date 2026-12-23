@@ -176,29 +176,43 @@ Each node has a private PGP key. The wormhole and the client make the key at the
 | `hivemind-email-wormhole` | `~/.local/share/hivemind/hivemind_email_wormhole.asc` |
 | `hivemind-email-client` | `~/.local/share/hivemind/hivemind_email_client.asc` |
 
-When `XDG_DATA_HOME` is set, it replaces `~/.local/share`. `--key-path`, or `key_path` in the config file, selects another file.
+When `XDG_DATA_HOME` is set, it replaces `~/.local/share`. `--key-path`, or `key_path` in a config file, selects another file. Give the full path, without `~`, in an existing folder that only the account of the node can write to.
 
-The key has no passphrase, so the file has mode 0600: only its owner can read it. An existing key file with a wider mode is changed to 0600, and the log says so.
+The account of the node needs a home folder that it can write to. In a container without one, set `HOME` to a folder on a volume, so that the key stays.
 
-This command writes the public key to `public.asc`, the file to give to the peer. It also makes the private key when that file is missing:
+The key has no passphrase. A new file has mode 0600: only its owner can read it. A node never changes the mode of an existing file. When other accounts can use the file, the node starts and logs a warning.
+
+The folder `/keys` of `docker-compose.yml` is read-only, so the wormhole cannot make its key there. Run `mkdir -p keys` on the host, then make `keys/local.asc` with the second command below.
+
+### Give the public key to the peer
+
+This command writes the public key of the wormhole to `wormhole_public.asc`. The peer uses this file as `--peer-pubkey` when it is a wormhole, and as `--hub-pubkey` when it is a client.
 
 ```bash
-python -c "from hivemind_email.keys import load_default_credentials as load; open('public.asc', 'w').write(load('hivemind_email_wormhole.asc').pubkey)"
+python -c "from hivemind_email.keys import load_default_credentials as load; key = load('hivemind_email_wormhole.asc').pubkey; open('wormhole_public.asc', 'w').write(key)"
 ```
 
-For the client, use `hivemind_email_client.asc`. For a file that you selected with `--key-path`, use this command:
+For the client, write `client` for `wormhole` in both file names. The wormhole at the other end uses that file as `--peer-pubkey`.
+
+Run the command with the account that runs the node, and with the same `XDG_DATA_HOME`. Another account has another data directory, and the command makes a different key there.
+
+For a file that you selected with `--key-path`, use this command:
 
 ```bash
-python -c "from hivemind_email.keys import load_credentials as load; open('public.asc', 'w').write(load('/path/to/node.asc').pubkey)"
+python -c "from hivemind_email.keys import load_credentials as load; key = load('/path/to/node.asc').pubkey; open('node_public.asc', 'w').write(key)"
 ```
+
+Both commands make a new private key when the file is missing, so check the path first. Never send the private key file.
 
 ### A key in `/tmp`
 
-A key file in `/tmp`, for example `/tmp/hivemind_email_wormhole.asc`, is not used. Other accounts on the computer can read a file there, or put their own key at that path first. A node that has no key in the data directory logs a warning and makes a new key there.
+A node without `--key-path` does not use a key file in `/tmp`, for example `/tmp/hivemind_email_wormhole.asc` or `/tmp/hivemind_email_client.asc`. Other accounts on the computer can read a file there, or put their own key at that path first. When the node has no key in the data directory, it logs a warning and makes a new key there.
 
-1. Write the new public key to `public.asc` with the command above.
-2. Give `public.asc` to the peer. Until the peer uses it, this node cannot read the messages of the peer.
+1. Write the new public key of the wormhole or of the client to a file, as shown above.
+2. Give this file to the peer. Until the peer uses it, this node cannot read the messages of the peer.
 3. Delete the file in `/tmp`.
+
+The public key of the peer stays the same.
 
 ## Docker
 

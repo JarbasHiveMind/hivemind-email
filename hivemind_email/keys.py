@@ -1,10 +1,9 @@
 """The file of the private PGP key of a node."""
 import os
-import tempfile
 
 from ovos_utils.log import LOG
 from ovos_utils.xdg_utils import xdg_data_home
-from remailers.keys import Credentials
+from remailers.keys import Credentials, create_private_key
 
 # Every account can read this folder and put a file in it.
 _SHARED_FOLDER = "/tmp"
@@ -12,17 +11,12 @@ _SHARED_FOLDER = "/tmp"
 
 def load_credentials(path: str) -> Credentials:
     """Load the key at *path*, or make one there that only its owner can read."""
-    if os.path.isfile(path):
-        _close_to_others(path)
-        return Credentials(path)
-    # Credentials writes a new key with the permissions of the umask, so the
-    # key is made in a folder with mode 0700 and moved when it has mode 0600.
-    with tempfile.TemporaryDirectory(dir=os.path.dirname(path) or ".") as private:
-        new = os.path.join(private, os.path.basename(path))
-        credentials = Credentials(new)
-        os.chmod(new, 0o600)
-        os.replace(new, path)
-    return credentials
+    if not os.path.isfile(path):
+        _make_key(path)
+    elif os.stat(path).st_mode & 0o077:
+        LOG.warning("Other accounts can use the PGP key %s. If they must not, run "
+                    "`chmod 600` on it, and replace the key when they could read it.", path)
+    return Credentials(path)
 
 
 def load_default_credentials(name: str) -> Credentials:
@@ -38,14 +32,10 @@ def load_default_credentials(name: str) -> Credentials:
     return load_credentials(path)
 
 
-def _close_to_others(path: str) -> None:
-    if not os.stat(path).st_mode & 0o077:
-        return
-    try:
-        os.chmod(path, 0o600)
-    except OSError as exc:  # a read-only mount, or a file of another account
-        LOG.warning("Other accounts can read the PGP key %s, and its mode cannot be changed: %s",
-                    path, exc)
-    else:
-        LOG.warning("Other accounts could read the PGP key %s. Its mode is now 0600. Replace "
-                    "the key if you do not trust them.", path)
+def _make_key(path: str) -> None:
+    key = create_private_key(name=os.path.basename(path).split(".")[0])
+    # O_EXCL refuses a file that another account put there in the meantime, and
+    # with it a link, so a link of the user is resolved first.
+    target = os.open(os.path.realpath(path), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(target, "w") as file:
+        file.write(str(key))
