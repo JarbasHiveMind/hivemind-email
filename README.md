@@ -178,11 +178,11 @@ Each node has a private PGP key. The wormhole and the client make the key at the
 
 When `XDG_DATA_HOME` is set, it replaces `~/.local/share`. `--key-path`, or `key_path` in a config file, selects another file. Give the full path, without `~`, in an existing safe folder. A folder is safe when only the account of the node and root can write to it and to each folder above it. The node does not check the folder.
 
-The account of the node needs a home folder that it can write to. If it has none, set `HOME` to a folder that it can write to: `XDG_DATA_HOME` or `--key-path` alone is not sufficient.
+The account of the node needs a home folder that it can write to. If it has none, set `HOME` to a safe folder that it can write to: `XDG_DATA_HOME` or `--key-path` alone is not sufficient.
 
-In a container, keep the key on a volume, also when the container runs as root. Set `HOME` to a folder on the volume: the identity file of the client is then on the volume too. If you select a file on the volume with `--key-path`, `HOME` must still be a folder that the account can write to. A new volume belongs to root: when the container runs as another account, first make that account the owner of the folder. Without a volume, the key is lost with the container, and the peer needs the new public key.
+In a container, keep the key on a volume, also when the container runs as root. Set `HOME` to a folder on the volume: the identity file of the client is then on the volume too. If you select a file on the volume with `--key-path`, `HOME` must still be a safe folder that the account can write to. A new volume belongs to root: when the container runs as another account, first make that account the owner of the folder. Without a volume, the key is lost with the container, and the peer needs the new public key.
 
-To move a node into a container, stop the node and copy its key file to the path that the node uses there. Make the missing folders first. The account of the container must be the owner of the copy and of each folder that you made. Without the copy, the node makes a new key.
+To move a node into a container, stop the node and copy its key file to the path that the node uses there. Make the missing folders first. The account of the container must be the owner of the copy and of each folder that you made. Without the copy, the node makes a new key. For the client, also copy the folder `~/.config/hivemind` to the same place below the new `HOME`: it holds the access key and the password of the client. The account of the container must be the owner of this copy too.
 
 The key has no passphrase. A new file has mode 0600: only its owner can read it. At log level `INFO`, the log gives the path of the new file. A node never changes the mode of an existing file. When other accounts can use the file, the node starts and logs a warning.
 
@@ -205,8 +205,10 @@ In the container, this file is `/keys/local.asc`. To replace the key, stop the w
 4. Start the node. It makes a new key.
 5. Give the new public key to the peer.
 
+After `-o`, write the account of the node in place of `hivemind`:
+
 ```bash
-sudo install -d -m 700 -o hivemind /var/lib/hivemind-email   # write the account of the node for `hivemind`
+sudo install -d -m 700 -o hivemind /var/lib/hivemind-email
 ```
 
 Make this folder in a safe place such as `/var/lib`. In a folder that other accounts can write to, they can put their own folder in its place. Never change the owner or the mode of a folder that other accounts or programs use, for example `/tmp` or `/etc`. The owner of a folder can delete each file in it.
