@@ -178,11 +178,20 @@ Each node has a private PGP key. The wormhole and the client make the key at the
 
 When `XDG_DATA_HOME` is set, it replaces `~/.local/share`. `--key-path`, or `key_path` in a config file, selects another file. Give the full path, without `~`, in an existing folder that only the account of the node can write to.
 
-The account of the node needs a home folder that it can write to. In a container without one, set `HOME` to a folder on a volume, so that the key stays.
+The account of the node needs a home folder that it can write to. If it has none, set `HOME` to a folder that it can write to: `XDG_DATA_HOME` or `--key-path` alone is not sufficient.
 
-The key has no passphrase. A new file has mode 0600: only its owner can read it. A node never changes the mode of an existing file. When other accounts can use the file, the node starts and logs a warning.
+In a container, keep the key on a volume, also when the container runs as root. Set `HOME` to a folder on the volume. Or give a `--key-path` there, and set `HOME` to any folder that the account can write to. A new volume belongs to root: when the container runs as another account, first make that account the owner of the folder. Without a volume, the key is lost with the container, and the peer needs the new public key.
 
-The folder `/keys` of `docker-compose.yml` is read-only, so the wormhole cannot make its key there. Run `mkdir -p keys` on the host, then make `keys/local.asc` with the second command below.
+The key has no passphrase. A new file has mode 0600: only its owner can read it, and the log names the file. A node never changes the mode of an existing file. When other accounts can use the file, the node starts and logs a warning.
+
+To keep other accounts away from an existing file, first make the account of the node its owner, then run `chmod 600` on it. In the opposite order, a node that reads the file through a group cannot start. If another account could read the key, for example another member of the group of the file, replace it:
+
+1. Stop the node.
+2. Make the account of the node the owner of the folder of the file.
+3. Delete the file and start the node. It makes a new key.
+4. Give the new public key to the peer.
+
+The folder `/keys` of `docker-compose.yml` is read-only, so the wormhole cannot make its key there. Run `mkdir -p keys` on the host, then make `keys/local.asc` with the second command below. The host needs the package for this command. `.dockerignore` keeps the folder `keys`, each `.asc` file and `.env` out of the image.
 
 ### Give the public key to the peer
 
@@ -192,9 +201,9 @@ This command writes the public key of the wormhole to `wormhole_public.asc`. The
 python -c "from hivemind_email.keys import load_default_credentials as load; key = load('hivemind_email_wormhole.asc').pubkey; open('wormhole_public.asc', 'w').write(key)"
 ```
 
-For the client, write `client` for `wormhole` in both file names. The wormhole at the other end uses that file as `--peer-pubkey`.
+For the client, write `client` for `wormhole` in both file names. The first name selects the key, and the second name is only the output file. The wormhole at the other end uses that file as `--peer-pubkey`.
 
-Run the command with the account that runs the node, and with the same `XDG_DATA_HOME`. Another account has another data directory, and the command makes a different key there.
+Run the command with the account that runs the node, and with the same `HOME` and `XDG_DATA_HOME`, in a folder that this account can write to. With another account, `HOME` or `XDG_DATA_HOME`, the command makes a different key in another data directory and shows no error. If the node already has a key and the output contains `Made the PGP key`, do not send the file: the account, `HOME`, `XDG_DATA_HOME` or the path is wrong. The output has this line only once, so delete the key file that it names before you run the command again.
 
 For a file that you selected with `--key-path`, use this command:
 

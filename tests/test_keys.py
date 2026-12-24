@@ -1,9 +1,11 @@
 """The private PGP key of a node stays with the account that runs the node."""
 import os
 import stat
+from contextlib import contextmanager
 
 import pytest
 
+from remailers import keys as remailers_keys
 from remailers.keys import Credentials
 
 from hivemind_email import keys
@@ -26,6 +28,13 @@ def key_dir(tmp_path, monkeypatch):
 def warnings(monkeypatch):
     logged = []
     monkeypatch.setattr(keys.LOG, "warning", lambda text, *args: logged.append(text % args))
+    return logged
+
+
+@pytest.fixture
+def notes(monkeypatch):
+    logged = []
+    monkeypatch.setattr(keys.LOG, "info", lambda text, *args: logged.append(text % args))
     return logged
 
 
@@ -57,6 +66,7 @@ def test_a_key_in_the_shared_folder_is_reported_and_not_used(key_dir, tmp_path, 
     shared = tmp_path / "shared"
     shared.mkdir()
     planted = Credentials(str(shared / "hivemind_email_wormhole.asc"))
+    assert keys._SHARED_FOLDER == "/tmp"
     monkeypatch.setattr(keys, "_SHARED_FOLDER", str(shared))
 
     first = EmailWormhole(config=CONFIG)._build_carrier().creds
@@ -79,6 +89,18 @@ def test_an_existing_key_at_a_configured_path_is_kept_as_it_is(key_dir, tmp_path
     assert _mode(key) == 0o640
     assert len(warnings) == 1
     assert str(key) in warnings[0]
+    assert "owner" in warnings[0]
+
+
+def test_the_log_names_a_new_key_once(tmp_path, notes):
+    key = tmp_path / "node.asc"
+
+    keys.load_credentials(str(key))
+    keys.load_credentials(str(key))
+
+    assert len(notes) == 1
+    assert str(key) in notes[0]
+    assert "PRIVATE KEY" not in notes[0]
 
 
 def test_a_link_to_a_missing_file_stays_and_the_key_is_made_at_its_target(tmp_path):
@@ -94,17 +116,42 @@ def test_a_link_to_a_missing_file_stays_and_the_key_is_made_at_its_target(tmp_pa
 
 def test_a_file_that_appears_while_the_key_is_made_is_not_used(tmp_path, monkeypatch):
     key = tmp_path / "node.asc"
-    create = keys.create_private_key
+    create = remailers_keys.create_private_key
 
-    def slow(name):
+    def slow(**kwargs):
         key.write_text("planted")
-        return create(name=name)
+        return create(**kwargs)
 
-    monkeypatch.setattr(keys, "create_private_key", slow)
+    monkeypatch.setattr(remailers_keys, "create_private_key", slow)
 
     with pytest.raises(FileExistsError):
         keys.load_credentials(str(key))
     assert key.read_text() == "planted"
+
+
+@pytest.mark.parametrize("planted", [None, "another key"])
+def test_the_node_uses_the_key_it_made_when_the_file_changes_at_once(tmp_path, monkeypatch, planted):
+    key = tmp_path / "node.asc"
+    if planted:
+        planted = str(Credentials("", name="planted").private_key)
+    written = []
+    fdopen = os.fdopen
+
+    @contextmanager
+    def changed_after_close(*args):
+        with fdopen(*args) as file:
+            yield file
+        written.append(key.read_text())
+        key.unlink()
+        if planted:
+            key.write_text(planted)
+
+    monkeypatch.setattr(keys.os, "fdopen", changed_after_close)
+
+    made = keys.load_credentials(str(key))
+
+    assert [str(made.private_key)] == written
+    assert key.exists() == bool(planted)
 
 
 def test_a_relative_path_without_the_asc_suffix_works(key_dir, tmp_path, monkeypatch):

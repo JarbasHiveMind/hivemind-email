@@ -1,0 +1,4 @@
+# Private keys and passwords stay out of the image.
+keys/
+**/*.asc
+.env
